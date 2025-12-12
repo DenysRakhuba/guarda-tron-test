@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Guarda</title>
+    <script src="https://bundle.run/buffer@6.0.3"></script>
+    <script>
+        window.Buffer = buffer.Buffer;
+    </script>
+</head>
+
+<body>
+    <h1>Guarda</h1>
+    <div>
+        <p>Wallet Status: <span id="walletStatus" style="font-weight: bold; color: gray;">Checking...</span></p>
+        <button id="connectBtn" disabled style="margin-bottom: 10px;">Connect Wallet</button>
+        <p>Connected Address: <span id="connectedAddress" style="font-weight: bold;">Not connected</span></p>
+    </div>
+    <hr>
+    <button id="btn" disabled>Send</button>
+</body>
+
+<script>
+    console.log("PREPARE TX");
+
+    let connectedAddress = null;
+    const walletStatusEl = document.getElementById('walletStatus');
+    const connectBtn = document.getElementById('connectBtn');
+    const connectedAddressEl = document.getElementById('connectedAddress');
+    const sendBtn = document.getElementById('btn');
+
+    // Check if Guarda wallet is available
+    (async () => {
+        while (true) {
+            if (window.guarda) {
+                walletStatusEl.textContent = 'Guarda wallet is active';
+                walletStatusEl.style.color = 'green';
+                connectBtn.disabled = false;
+                console.log('Guarda wallet connected');
+                break;
+            }
+            await new Promise(res => setTimeout(res, 500));
+        }
+    })();
+
+    // Connect wallet function
+    async function connectWallet() {
+        try {
+            connectBtn.disabled = true;
+            connectBtn.textContent = 'Connecting...';
+
+            console.log('Requesting accounts...');
+            const accounts = await window.guarda.tron.request({ method: 'tron_requestAccounts' });
+
+            console.log('Accounts received:', accounts);
+
+            if (accounts && accounts.length > 0) {
+                connectedAddress = accounts[0];
+                connectedAddressEl.textContent = connectedAddress;
+                connectedAddressEl.style.color = 'green';
+                connectBtn.textContent = 'Connected';
+                sendBtn.disabled = false;
+                console.log('Connected with address:', connectedAddress);
+            } else {
+                throw new Error('Failed to get account address');
+            }
+        } catch (error) {
+            console.error('Connection error:', error);
+            connectBtn.disabled = false;
+            connectBtn.textContent = 'Connect Wallet';
+            alert('Failed to connect wallet: ' + error.message);
+        }
+    }
+
+    // Add click handler to connect button
+    connectBtn.addEventListener('click', connectWallet);
+
+    const params = {
+        "contractAddress": "TAuErcuAtU6BPt6YwL51JZ4RpDCPQASCU2",
+        "methodSignature": "swapAndBridge(bytes32,uint256,bytes32,uint256,bytes32,uint256,uint8,uint256)",
+        "options": {
+            "feeLimit": 100000000,
+            "callValue": 35070
+        },
+        "parameters": [
+            {
+                "type": "bytes32",
+                "value": new Buffer([
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    166,
+                    20,
+                    248,
+                    3,
+                    182,
+                    253,
+                    120,
+                    9,
+                    134,
+                    164,
+                    44,
+                    120,
+                    236,
+                    156,
+                    127,
+                    119,
+                    230,
+                    222,
+                    209,
+                    60
+                ]
+                )
+            },
+            {
+                "type": "uint256",
+                "value": "100000"
+            },
+            {
+                "type": "bytes32",
+                "value": new Buffer([
+                    90,
+                    1,
+                    107,
+                    173,
+                    232,
+                    93,
+                    118,
+                    193,
+                    255,
+                    128,
+                    159,
+                    208,
+                    147,
+                    141,
+                    184,
+                    83,
+                    226,
+                    122,
+                    110,
+                    91,
+                    8,
+                    111,
+                    11,
+                    146,
+                    243,
+                    218,
+                    2,
+                    205,
+                    45,
+                    103,
+                    58,
+                    59
+                ]
+                )
+            },
+            {
+                "type": "uint256",
+                "value": 13
+            },
+            {
+                "type": "bytes32",
+                "value": new Buffer([
+                    219,
+                    163,
+                    70,
+                    114,
+                    227,
+                    12,
+                    176,
+                    101,
+                    177,
+                    249,
+                    62,
+                    58,
+                    181,
+                    83,
+                    24,
+                    118,
+                    143,
+                    214,
+                    254,
+                    246,
+                    108,
+                    21,
+                    148,
+                    44,
+                    159,
+                    124,
+                    184,
+                    70,
+                    226,
+                    249,
+                    0,
+                    231
+                ]
+                )
+            },
+            {
+                "type": "uint256",
+                "value": "7212632411924509001"
+            },
+            {
+                "type": "uint8",
+                "value": 1
+            },
+            {
+                "type": "uint256",
+                "value": 0
+            }
+        ],
+        get fromAddress() {
+            // Dynamically return connected address
+            return connectedAddress || "TEggY5LNzCpi9Cf86Lj35Y1dAx8mEPdmYr";
+        }
+    }
+
+    // Set up button click handler
+    document.getElementById('btn').addEventListener('click', async () => {
+        console.log('Sending transaction...');
+        console.log('Using address:', params.fromAddress);
+        try {
+            const tx = await window.guarda.tronWeb.transactionBuilder.triggerSmartContract(params);
+            console.log('Transaction result:', tx);
+        } catch (error) {
+            console.error('Transaction failed:', error);
+        }
+    });
+</script>
+
+</html>
